@@ -216,85 +216,116 @@
   <section id="windows">
    <title>Installation on Windows</title>
    <para>
-    YAZ++ is shipped with "makefiles" for the NMAKE tool that comes
-    with <ulink url="&url.vstudio;">Microsoft Visual Studio</ulink>.
-    Visual Studio 2013 (12.0) has been tested.
+    YAZ++ includes a makefile for the NMAKE tool supplied with
+    <ulink url="https://visualstudio.microsoft.com/">Microsoft Visual Studio</ulink>.
+    Use Visual Studio 2022 with the <literal>Desktop development with C++</literal>
+    workload and the Windows SDK. The following instructions build an x64
+    release from an <literal>x64 Native Tools Command Prompt for VS 2022</literal>,
+    which sets up the compiler, linker and NMAKE environment.
    </para>
    <para>
-    Start a command prompt and switch to the sub directory
-    <filename>WIN</filename> where the file <filename>makefile</filename>
-    is located. Customize the installation by editing the
-    <filename>makefile</filename> file (for example by using notepad).
+    YAZ++ is straightforward to build alongside YAZ when YAZ's external
+    dependencies are already installed through vcpkg. YAZ++ uses the built
+    YAZ headers and import library; it requires no additional vcpkg packages.
+    For YAZ's default configuration, install libxml2, libxslt, libiconv, ICU
+    and libstemmer with the <literal>x64-windows</literal> triplet:
+    <screen>
+C:\vcpkg\vcpkg install --triplet x64-windows libxml2 libxslt libiconv icu libstemmer
+    </screen>
+    See the <ulink url="&url.yaz.install;">YAZ installation manual</ulink>
+    for vcpkg setup and the Windows build prerequisites, including Tcl and
+    <command>win_bison</command>. YAZ's makefile defaults to dependencies in
+    <filename>C:\vcpkg\installed\x64-windows</filename>. If vcpkg is installed
+    elsewhere, adjust <literal>ICONV_DIR</literal>, <literal>LIBXML2_DIR</literal>,
+    <literal>LIBXSLT_DIR</literal>, <literal>ICU_BASE</literal> and
+    <literal>LIBSTEMMER_DIR</literal> in YAZ's makefile or on the NMAKE command
+    line. Check that <literal>ICU_VER</literal> matches the installed ICU DLL
+    names before building YAZ.
    </para>
    <para>
-    The following summarizes the most important settings in that file:
+    YAZ++ also needs <command>sed</command> on <envar>PATH</envar> to generate
+    <filename>zoom\zoom.h</filename>. Git for Windows includes it in
+    <filename>usr\bin</filename> below the Git installation directory.
+    For the default Git installation, append that directory to the Native
+    Tools Command Prompt's path:
+    <screen>
+set "PATH=%PATH%;C:\Program Files\Git\usr\bin"
+    </screen>
+   </para>
+   <para>
+    Put the source trees in sibling directories, for example
+    <filename>C:\src\yaz</filename> and <filename>C:\src\yazpp</filename>.
+    Build YAZ first, then YAZ++ from their respective <filename>win</filename>
+    directories:
+    <screen>
+cd /d C:\src\yaz\win
+nmake BARCH=x64 DEBUG=0 CPP=cl
+cd /d C:\src\yazpp\win
+nmake BARCH=x64 DEBUG=0 CPP=cl
+    </screen>
+    The default <literal>YAZ_DIR=..\..\yaz</literal> matches this layout.
+    For another layout, pass the YAZ source directory explicitly, for example
+    <command>nmake BARCH=x64 DEBUG=0 CPP=cl "YAZ_DIR=C:\other\yaz"</command>.
+    Relative paths are resolved from YAZ++'s <filename>win</filename> directory.
+   </para>
+   <para>
+    The main YAZ++ makefile settings can be overridden on the NMAKE command line:
     <variablelist>
+     <varlistentry><term><literal>BARCH</literal></term>
+      <listitem><para>
+       Target architecture, <literal>x64</literal> or <literal>x86</literal>.
+       It defaults to the Native Tools Command Prompt's target architecture,
+       or <literal>x64</literal> if that environment setting is absent.
+       Use the same architecture for YAZ, YAZ++ and the vcpkg libraries.
+      </para></listitem>
+     </varlistentry>
      <varlistentry><term><literal>DEBUG</literal></term>
       <listitem><para>
-	If set to 1, the software is
-	compiled with debugging libraries (code generation is
-	multi-threaded debug DLL).
-	If set to 0, the software is compiled with release libraries
-	(code generation is multi-threaded DLL).
-       </para></listitem>
+       Set to 0 for release libraries (the default, using the multithreaded
+       DLL runtime), or 1 for debug libraries (using the multithreaded debug
+       DLL runtime). YAZ and YAZ++ must use matching build configurations.
+      </para></listitem>
      </varlistentry>
-     <varlistentry><term><filename>YAZ_DIR</filename></term>
+     <varlistentry><term><literal>YAZ_DIR</literal></term>
       <listitem><para>
-	Specifies the directory of the YAZ source.
-       </para></listitem>
+       Directory of the YAZ source tree, containing the built
+       <filename>lib\yaz5.lib</filename> and <filename>bin\yaz5.dll</filename>
+       for a release build.
+      </para></listitem>
      </varlistentry>
     </variablelist>
    </para>
    <para>
-    When satisfied with the settings in the makefile, type
+    To rebuild after changing the architecture or build settings, remove
+    the old build products first. Run the clean command with the previous
+    <literal>DEBUG</literal> setting so that the corresponding object
+    directory is cleaned, then rebuild with the new settings:
     <screen>
-     nmake
-    </screen>
-   </para>
-   <tip>
-    <para>
-     If the <filename>nmake</filename> command is not found on your system,
-     you probably haven't defined the environment variables required to
-     use that tool. To fix that, find and run the batch file
-     <filename>vcvars32.bat</filename>. You need to run it from within
-     the command prompt, or set the environment variables "globally";
-     otherwise it doesn't work.
-    </para>
-   </tip>
-   <para>
-    If you wish to recompile YAZ++ (for example if you modify
-    settings in the <filename>makefile</filename>) you can delete the
-    object files, etc., by running.
-    <screen>
-     nmake clean
+nmake DEBUG=0 clean
+nmake BARCH=x64 DEBUG=0 CPP=cl
     </screen>
    </para>
    <para>
     The following files are generated upon successful compilation:
     <variablelist>
      <varlistentry>
-      <term><filename>bin/yazpp5.dll</filename></term>
+      <term><filename>bin/yazpp6.dll</filename></term>
       <listitem><para>
-       YAZ++ DLL . Includes ZOOM C++ as well.
-       For the debug version <filename>lib/yazpp5d.dll</filename>
+       YAZ++ DLL. Includes ZOOM C++ as well.
+       For the debug version <filename>bin/yazpp6d.dll</filename>
        is created instead.
      </para></listitem></varlistentry>
      <varlistentry>
-      <term><filename>lib/yazpp5.lib</filename></term>
+      <term><filename>lib/yazpp6.lib</filename></term>
       <listitem><para>
-       Import library for <filename>yazpp5.dll</filename>.
-       For the debug version <filename>lib/yazpp5d.lib</filename>
+       Import library for <filename>yazpp6.dll</filename>.
+       For the debug version <filename>lib/yazpp6d.lib</filename>
        is created instead.
      </para></listitem></varlistentry>
      <varlistentry>
       <term><filename>bin/yaz-my-client.exe</filename></term>
       <listitem><para>
        Z39.50 client demonstrating the YAZ++ API.
-     </para></listitem></varlistentry>
-     <varlistentry>
-      <term><filename>bin/yaz-my-server.exe</filename></term>
-      <listitem><para>
-       Z39.50 server demonstrating the YAZ++ API.
      </para></listitem></varlistentry>
      <varlistentry>
       <term><filename>bin/zclient.exe</filename></term>
