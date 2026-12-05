@@ -78,42 +78,36 @@ yaz: $(BINDIR)\$(YAZD).dll
 $(BINDIR)\$(YAZD).dll: "$(YAZ_DIR)\bin\$(YAZD).dll"
   copy "$(YAZ_DIR)\bin\$(YAZD).dll" $(BINDIR)
 
-COMMON_C_OPTIONS=          \
-  /nologo /W3 /EHsc /FD /c \
-  /D "_CRT_SECURE_NO_DEPRECATE" \
-  $(YAZ_DEF)               \
-  /D "_WINDOWS"            \
-  /D "HAVE_WCHAR_H=1"      \
-  /FR"$(OBJDIR)\\"         \
-  /Fo"$(OBJDIR)\\"         \
+COMMON_C_OPTIONS= \
+  /nologo /W3 /EHsc /c \
+  /D "_CRT_SECURE_NO_WARNINGS" \
+  $(YAZ_DEF) \
+  /D "HAVE_WCHAR_H=1" \
+  /Fo"$(OBJDIR)\\" \
   /Fd"$(OBJDIR)\\" 
 
 COMMON_C_INCLUDES= \
   /I"$(ROOTDIR)\include"
 
-DEBUG_C_OPTIONS=  \
-  /D "_DEBUG"      \
-  /MDd  /Od /Zi /Gm
+DEBUG_C_OPTIONS= \
+  /D "_DEBUG" \
+  /MDd  /Od /Zi
 
-RELEASE_C_OPTIONS=  \
-  /D "NDEBUG"        \
+RELEASE_C_OPTIONS= \
+  /D "NDEBUG" \
   /MD /O2
 
 # /W3  = warning level
-# /GX  = Enable exception handling
-# /FD  = Generate file dependencies (what ever they are)
+# /EHsc  = Enable exception handling
 # /c   = compile without linking
-# /FR  = Generate browse info (.sbr file that gets combined into .bsc)
 # /Fo  = object file name (or at least path)
 # /Fd  = debug database name (or path)
 # /MD  = Runtime library: Multithread DLL
 # /MDd = Runtime library: Multithread DLL (debug)
 # /Od  = Disable optimising (debug)
 # /O2  = Optimize for speed
-# /Gm  = Minimal rebuild (some cpp class stuff)
 # /Zi  = Program database for debuggers
 # /ZI  = Pgm database with special "edit&continue" stuff - not available in C5
-
 
 ### Linker options
 LINK=link.exe
