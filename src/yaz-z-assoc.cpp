@@ -40,7 +40,7 @@ using namespace yazpp_1;
 
 int Z_Assoc_priv::yaz_init_func()
 {
-#ifndef WIN32
+#ifndef _WIN32
     signal(SIGPIPE, SIG_IGN);
 #endif
     return 1;

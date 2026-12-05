@@ -6,12 +6,12 @@ Standards-Version: 3.6.2
 Build-Depends: debhelper-compat (= 13),
 	libxml2-dev, libxslt1-dev,
 	pkg-config,
-	libyaz5-dev (>= 5.35.0)
+	libyaz5-dev (>= 5.39.0)
 
 Package: libyazpp7
 Section: libs
 Architecture: any
-Depends: ${shlibs:Depends}
+Depends: ${shlibs:Depends}, libyaz5 (>= 5.39.0)
 Description: YAZ++ library
  YAZ++ is a C++ library with an object oriented interface to YAZ and ZOOM.
 
@@ -28,7 +28,7 @@ Architecture: any
 Conflicts: libyazpp-dev, libyazpp2-dev, libyazpp3-dev, libyazpp4-dev
 Provides: libyazpp-dev
 Replaces: libyazpp-dev
-Depends: libyazpp7 (= ${source:Version}), libyaz5-dev
+Depends: libyazpp7 (= ${source:Version}), libyaz5-dev (>= 5.39.0)
 Description: development libraries for YAZ++
  YAZ++ is a C++ library with an object oriented interface to YAZ and ZOOM.
 

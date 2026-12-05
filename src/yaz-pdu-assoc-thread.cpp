@@ -6,7 +6,7 @@
 #if HAVE_CONFIG_H
 #include <config.h>
 #endif
-#ifdef WIN32
+#ifdef _WIN32
 #define USE_THREADS 1
 #endif
 
@@ -20,7 +20,7 @@
 #include <unistd.h>
 #endif
 
-#ifdef WIN32
+#ifdef _WIN32
 #include <process.h>
 #else
 #include <pthread.h>
@@ -65,7 +65,7 @@ void worker::run()
     delete this;
 }
 
-#ifdef WIN32
+#ifdef _WIN32
 void __cdecl
 #else
 void *
@@ -74,7 +74,7 @@ events(void *p)
 {
     worker *w = (worker *) p;
     w->run();
-#ifdef WIN32
+#ifdef _WIN32
 #else
     return 0;
 #endif
@@ -101,7 +101,7 @@ void PDU_AssocThread::childNotify(COMSTACK cs)
     w->m_assoc = new_observable;
     w->m_mgr = socket_observable;
 
-#ifdef WIN32
+#ifdef _WIN32
     long t_id;
     t_id = _beginthread (events, 0, w);
     if (t_id == -1)
