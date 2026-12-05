@@ -80,7 +80,7 @@
   <para>
    YAZ++ is built on top of the
    <ulink url="&url.yaz;">YAZ</ulink>
-   toolkit.
+   toolkit, version 5.39.0 or later.
    You need to install that first.
    For some platforms there are binary packages for YAZ.
   </para>

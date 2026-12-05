@@ -14,7 +14,7 @@ BARCH = x64
 !ENDIF
 !ENDIF
 
-# YAZ
+# YAZ 5.39.0 or later
 YAZ_DIR=..\..\yaz
 
 default: all
@@ -83,7 +83,6 @@ COMMON_C_OPTIONS=          \
   /D "_CRT_SECURE_NO_DEPRECATE" \
   $(YAZ_DEF)               \
   /D "_WINDOWS"            \
-  /D "WIN32"               \
   /D "HAVE_WCHAR_H=1"      \
   /FR"$(OBJDIR)\\"         \
   /Fo"$(OBJDIR)\\"         \

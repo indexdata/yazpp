@@ -9,7 +9,7 @@ Vendor: Index Data ApS <info@indexdata.dk>
 Source: yazpp-%{version}.tar.gz
 BuildRoot: %{_tmppath}/%{name}-%{version}-root
 Prefix: %{_prefix}
-BuildRequires: pkgconfig, libyaz5-devel >= 5.35.0
+BuildRequires: pkgconfig, libyaz5-devel >= 5.39.0
 Packager: Adam Dickmeiss <adam@indexdata.dk>
 URL: http://www.indexdata.com/yazplusplus
 
@@ -19,7 +19,7 @@ YAZ++ package.
 %package -n libyazpp7
 Summary: YAZ++ and ZOOM library
 Group: Libraries
-Requires: libyaz5 >= 5.1.0
+Requires: libyaz5 >= 5.39.0
 
 %description -n libyazpp7
 Libraries for the YAZ++ package.
@@ -27,7 +27,7 @@ Libraries for the YAZ++ package.
 %package -n libyazpp7-devel
 Summary: Z39.50 Library - development package
 Group: Development/Libraries
-Requires: libyazpp7 = %{version}, libyaz5-devel
+Requires: libyazpp7 = %{version}, libyaz5-devel >= 5.39.0
 Conflicts: libyazpp4-devel
 Conflicts: libyazpp5-devel
 Conflicts: libyazpp6-devel

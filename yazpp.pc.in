@@ -7,7 +7,7 @@ includedir="@includedir@"
 Name: yaz++
 Version: @VERSION@
 Description: C++ library for YAZ
-Requires: yaz
+Requires: yaz >= 5.39.0
 Libs: -L${libdir} -lyazpp
 Libs.private: @LIBS@
 Cflags: -I${includedir}
