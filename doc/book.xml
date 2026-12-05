@@ -217,7 +217,7 @@
    <title>Installation on Windows</title>
    <para>
     YAZ++ includes a makefile for the NMAKE tool supplied with
-    <ulink url="https://visualstudio.microsoft.com/">Microsoft Visual Studio</ulink>.
+    <ulink url="&url.vstudio;">Microsoft Visual Studio</ulink>.
     Use Visual Studio 2022 with the <literal>Desktop development with C++</literal>
     workload and the Windows SDK. The following instructions build an x64
     release from an <literal>x64 Native Tools Command Prompt for VS 2022</literal>,
