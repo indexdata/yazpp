@@ -132,8 +132,9 @@ jobs:
             "ICU_BASE=$prefix" "ICU_VER=$icuVersion" "LIBSTEMMER_DIR=$prefix" all
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Build YAZ++ with NMAKE
+      - name: Build and test YAZ++ with NMAKE
         working-directory: win
         run: |
-          & nmake /nologo /f makefile BARCH=${{ matrix.arch }} DEBUG=0 CPP=cl "YAZ_DIR=..\yaz" all
+          & nmake /nologo /f makefile BARCH=${{ matrix.arch }} DEBUG=0 CPP=cl `
+            "TCL=$env:YAZ_TCL" "YAZ_DIR=..\yaz" check
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

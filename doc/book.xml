@@ -269,6 +269,14 @@ nmake BARCH=x64 DEBUG=0 CPP=cl
     Relative paths are resolved from YAZ++'s <filename>win</filename> directory.
    </para>
    <para>
+    Run the same tests as <command>make check</command> on Unix with:
+    <screen>
+nmake BARCH=x64 DEBUG=0 CPP=cl check</screen>
+    The test runner requires Tcl. It defaults to <command>tclsh</command>;
+    pass <literal>TCL=tclsh86t.exe</literal>, for example, if the interpreter
+    has a different name, or set <literal>TCL</literal> to its full path.
+   </para>
+   <para>
     The main YAZ++ makefile settings can be overridden on the NMAKE command line:
     <variablelist>
      <varlistentry><term><literal>BARCH</literal></term>
