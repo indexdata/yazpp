@@ -4,6 +4,7 @@
 
 # Parameters 
 DEBUG=0   # 0 for release, 1 for debug
+TCL=tclsh
 
 # Target architecture: x86 or x64
 !IFNDEF BARCH
@@ -208,4 +209,6 @@ dirs: $(OBJDIR) $(WINDIR) $(LIBDIR) $(BINDIR) $(TMPDIR)
 
 $(OBJDIR) $(WINDIR) $(LIBDIR) $(BINDIR) $(TMPDIR):
 	if not exist "$@/$(NUL)" mkdir "$@"
+
+!include "$(WINDIR)\tests.mak"
 
