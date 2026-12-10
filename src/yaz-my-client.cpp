@@ -199,7 +199,8 @@ void MyClient::recv_record(Z_DatabaseRecord *record, int offset,
     }
     if (r->which == Z_External_octet && record->u.octet_aligned->len)
     {
-        if (yaz_oid_is_iso2709(r->direct_reference))
+        // The direct-reference is optional in records from the server.
+        if (r->direct_reference && yaz_oid_is_iso2709(r->direct_reference))
         {
             yaz_marc_t mt = yaz_marc_create();
 
@@ -238,10 +239,19 @@ void MyClient::recv_namePlusRecord (Z_NamePlusRecord *zpr, int offset)
 {
     if (zpr->databaseName)
         printf("[%s]", zpr->databaseName);
-    if (zpr->which == Z_NamePlusRecord_surrogateDiagnostic)
-        recv_diagrecs(&zpr->u.surrogateDiagnostic, 1);
-    else
+    switch (zpr->which)
+    {
+    case Z_NamePlusRecord_databaseRecord:
         recv_record(zpr->u.databaseRecord, offset, zpr->databaseName);
+        break;
+    case Z_NamePlusRecord_surrogateDiagnostic:
+        recv_diagrecs(&zpr->u.surrogateDiagnostic, 1);
+        break;
+    default:
+        // Fragments are not EXTERNALs; do not read them as records.
+        printf("Record fragments are not supported.\n");
+        break;
+    }
 }
 
 void MyClient::recv_records (Z_Records *records)
