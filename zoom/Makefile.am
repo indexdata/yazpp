@@ -9,7 +9,7 @@ check_PROGRAMS = test_zoom_strings
 TESTS = $(check_PROGRAMS)
 endif
 
-libzoompp_la_LDFLAGS=-version-info 6:0:0
+libzoompp_la_LDFLAGS=-version-info 6:1:0
 LDADD=libzoompp.la $(YAZLALIB)
 
 libzoompp_la_LIBADD = $(YAZLALIB)
