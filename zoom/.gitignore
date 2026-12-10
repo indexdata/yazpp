@@ -9,3 +9,5 @@ zclient
 *.lo
 *.o
 test_zoom_strings
+*.log
+*.trs
