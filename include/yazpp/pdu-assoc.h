@@ -81,6 +81,8 @@ class YAZ_EXPORT PDU_Assoc : public IPDU_Observable, yazpp_1::ISocketObserver {
         must also send their first complete PDU within this time after
         the connection is accepted. The default is 60 seconds for
         accepted sessions and disabled for client connections.
+        The deadline is measured in whole seconds and may expire up to
+        one second later than given, never earlier.
         When the deadline expires, the observer gets timeoutNotify.
     */
     void set_request_timeout(int seconds);

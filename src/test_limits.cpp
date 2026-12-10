@@ -236,9 +236,22 @@ void run(PDU_Assoc *assoc, Scenario scenario, Result *result, bool threaded)
     rmdir(dir);
 }
 
+// Waits until a tenth of a second before the next whole second. The
+// server keeps time in whole seconds, so a deadline started then is
+// the one most likely to expire early.
+void near_second_end()
+{
+    double t = now();
+    double wait = 0.9 - (t - (long) t);
+    if (wait < 0)
+        wait += 1.0;
+    usleep((useconds_t) (wait * 1e6));
+}
+
 // Sends one byte of an incomplete PDU every half second.
 void trickle(Result *r)
 {
+    near_second_end();
     int fd = client_connect();
     double start = now();
     char hdr[] = {0x30, 0x40};
@@ -257,6 +270,7 @@ void trickle(Result *r)
 
 void silent(Result *r)
 {
+    near_second_end();
     int fd = client_connect();
     double start = now();
     if (client_recv(fd, 1, 6) == 0)
@@ -318,12 +332,17 @@ void test_deadlines()
     PDU_Assoc *assoc = new PDU_Assoc(test_mgr);
     assoc->set_request_timeout(2);
     run(assoc, trickle, &r, false);
-    YAZ_CHECK(r.elapsed >= 1.5 && r.elapsed <= 4.5);
+    // The deadline must not expire before its 2 seconds.
+    YAZ_CHECK(r.elapsed >= 1.9 && r.elapsed <= 4.5);
+    if (!(r.elapsed >= 1.9 && r.elapsed <= 4.5))
+        fprintf(stderr, "trickle: closed after %.2f seconds\n", r.elapsed);
 
     assoc = new PDU_Assoc(test_mgr);
     assoc->set_request_timeout(2);
     run(assoc, silent, &r, false);
-    YAZ_CHECK(r.elapsed >= 1.5 && r.elapsed <= 4.5);
+    YAZ_CHECK(r.elapsed >= 1.9 && r.elapsed <= 4.5);
+    if (!(r.elapsed >= 1.9 && r.elapsed <= 4.5))
+        fprintf(stderr, "silent: closed after %.2f seconds\n", r.elapsed);
 
     assoc = new PDU_Assoc(test_mgr);
     assoc->set_request_timeout(2);

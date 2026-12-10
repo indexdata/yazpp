@@ -72,6 +72,7 @@ namespace yazpp_1 {
         enum { default_request_timeout = 60 };
         void update_timeout(yazpp_1::ISocketObserver *self);
         bool deadline_expired(yazpp_1::ISocketObserver *self);
+        void start_deadline(yazpp_1::ISocketObserver *self, int seconds);
         static void unref_thread_slots(ThreadSlots *slots, bool active);
     };
 }
@@ -114,6 +115,16 @@ void PDU_Assoc_priv::update_timeout(ISocketObserver *self)
             t = left;
     }
     m_socketObservable->timeoutObserver(self, t);
+}
+
+// Starts a request deadline of at least the given number of seconds.
+// time() has whole seconds, so time(0) + seconds could expire just
+// over seconds - 1 later; one second more keeps the deadline from
+// cutting a peer off early, at the cost of up to a second of slack.
+void PDU_Assoc_priv::start_deadline(ISocketObserver *self, int seconds)
+{
+    deadline = time(0) + seconds + 1;
+    update_timeout(self);
 }
 
 // Returns true if the request deadline expired; it is then cleared, so a
@@ -320,8 +331,7 @@ void PDU_Assoc::socketNotify(int event)
                 {
                     if (!m_p->deadline && m_p->request_timeout > 0)
                     {   // first bytes of a PDU: start its deadline
-                        m_p->deadline = time(0) + m_p->request_timeout;
-                        m_p->update_timeout(this);
+                        m_p->start_deadline(this, m_p->request_timeout);
                     }
                     unsigned mask = SOCKET_OBSERVE_EXCEPT;
                     if (m_p->cs->io_pending & CS_WANT_WRITE)
@@ -734,8 +744,7 @@ void PDU_Assoc::init_session(PDU_Assoc *session, COMSTACK cs)
         cs_set_max_recv_bytes(cs, m_p->max_recv_bytes);
     if (timeout > 0)
     {
-        session->m_p->deadline = time(0) + timeout;
-        session->m_p->update_timeout(session);
+        session->m_p->start_deadline(session, timeout);
     }
 }
 
