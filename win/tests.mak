@@ -10,7 +10,8 @@ TEST_PROGRAMS = \
     $(BINDIR)\test_cache.exe \
     $(BINDIR)\test_limits.exe \
     $(BINDIR)\test_socket_manager.exe \
-    $(BINDIR)\test_decode_log.exe
+    $(BINDIR)\test_decode_log.exe \
+    $(BINDIR)\test_ir_assoc.exe
 
 # Build the applications first to make their runtime DLLs available to tests.
 testprog: all $(TEST_PROGRAMS)

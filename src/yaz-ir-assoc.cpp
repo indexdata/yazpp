@@ -36,7 +36,10 @@ IR_Assoc::~IR_Assoc()
     xfree(m_preferredRecordSyntax);
     if (m_elementSetNames)
         delete [] m_elementSetNames->u.generic;
-    delete [] m_elementSetNames;
+    delete m_elementSetNames;
+    for (int i = 0; i < m_num_databaseNames; i++)
+        delete [] m_databaseNames[i];
+    delete [] m_databaseNames;
     delete [] m_host;
     delete [] m_proxy;
     delete [] m_cookie;
