@@ -1224,7 +1224,9 @@ nmake BARCH=x64 DEBUG=0 CPP=cl
      it. Sessions accepted by a listener must also send their first
      complete PDU within the deadline after the connection is accepted.
      The deadline is 60 seconds for accepted sessions and disabled for
-     client connections by default. When it expires, the observer gets
+     client connections by default. It is measured in whole seconds
+     and may expire up to one second late, but never early.
+     When it expires, the observer gets
      <function>timeoutNotify</function>, as for the idle time.
     </para>
     <para>
