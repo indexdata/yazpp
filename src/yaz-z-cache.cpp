@@ -171,9 +171,11 @@ int RecordCache::Rep::match(RecordCache_Entry *entry,
         return 0;
     if (!syntax)
         return 0;
-    // See if offset, OID match..
+    // See if offset, OID match. The direct-reference is optional in
+    // records received from a remote peer.
     if (entry->m_offset == offset &&
         entry->m_record->which == Z_NamePlusRecord_databaseRecord &&
+        entry->m_record->u.databaseRecord->direct_reference &&
         !oid_oidcmp(entry->m_record->u.databaseRecord->direct_reference,
                     syntax))
         return 1;

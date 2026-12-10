@@ -215,6 +215,50 @@ void test_max_size()
     f.lookup(3, 2, 0, 1);
 }
 
+void test_record_without_syntax()
+{
+    // An EXTERNAL's direct-reference is OPTIONAL, so a remote server may
+    // send a database record without one. Decode it from BER as a client
+    // would, cache it and look it up with a preferred record syntax.
+    ODR encode = odr_createmem(ODR_ENCODE);
+    ODR decode = odr_createmem(ODR_DECODE);
+    Z_External *ext = (Z_External *) odr_malloc(encode, sizeof(*ext));
+    memset(ext, 0, sizeof(*ext));
+    ext->which = Z_External_octet;
+    ext->u.octet_aligned = odr_create_Odr_oct(encode, "x", 1);
+    Z_NamePlusRecord record;
+    record.databaseName = 0;
+    record.which = Z_NamePlusRecord_databaseRecord;
+    record.u.databaseRecord = ext;
+    Z_NamePlusRecord *ptr = &record;
+    YAZ_CHECK(z_NamePlusRecord(encode, &ptr, 0, 0));
+    int len;
+    char *buf = odr_getbuf(encode, &len, 0);
+    odr_setbuf(decode, buf, len, 0);
+    Z_NamePlusRecord *decoded = 0;
+    YAZ_CHECK(z_NamePlusRecord(decode, &decoded, 0, 0));
+    YAZ_CHECK(decoded &&
+              decoded->which == Z_NamePlusRecord_databaseRecord &&
+              decoded->u.databaseRecord &&
+              !decoded->u.databaseRecord->direct_reference);
+    if (decoded && decoded->which == Z_NamePlusRecord_databaseRecord &&
+        decoded->u.databaseRecord)
+    {
+        Fixture f;
+        Z_NamePlusRecordList list = {1, &decoded};
+        f.cache.add(decode, &list, 5, static_cast<Z_RecordComposition *>(0));
+        f.lookup(5, 1, 0, 0);
+        f.lookup(5, 1, 0, 0, yaz_oid_recsyn_usmarc);
+        f.lookup(5, 1, 0, 0, 0);
+        // A record with a syntax at the same offset is still found.
+        f.cache.add(f.input, f.records(), 5,
+                    static_cast<Z_RecordComposition *>(0));
+        f.lookup(5, 2, 0, 1);
+    }
+    odr_destroy(decode);
+    odr_destroy(encode);
+}
+
 }
 
 int main(int argc, char **argv)
@@ -224,6 +268,7 @@ int main(int argc, char **argv)
     test_compositions();
     test_requests();
     test_max_size();
+    test_record_without_syntax();
     YAZ_CHECK_TERM;
 }
 
