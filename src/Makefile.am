@@ -1,5 +1,5 @@
 
-check_PROGRAMS = test_query test_gdu test_server test_cache
+check_PROGRAMS = test_query test_gdu test_server test_cache test_limits
 noinst_PROGRAMS = yaz-my-server yaz-my-client
 bin_SCRIPTS = yazpp-config
 
@@ -31,5 +31,6 @@ test_query_SOURCES=test_query.cpp
 test_gdu_SOURCES=test_gdu.cpp
 test_server_SOURCES=test_server.cpp
 test_cache_SOURCES=test_cache.cpp
+test_limits_SOURCES=test_limits.cpp
 
 LDADD=libyazpp.la $(YAZLALIB)

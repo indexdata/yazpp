@@ -46,6 +46,9 @@ class YAZ_EXPORT PDU_Assoc : public IPDU_Observable, yazpp_1::ISocketObserver {
     PDU_Assoc_priv *m_p;
     IPDU_Observer *m_PDU_Observer;
     int flush_PDU();
+    void init_session(PDU_Assoc *session, COMSTACK cs);
+    void *acquire_thread_slot();
+    static void release_thread_slot(void *slot);
  public:
     PDU_Assoc(yazpp_1::ISocketObservable *socketObservable);
 
@@ -70,6 +73,31 @@ class YAZ_EXPORT PDU_Assoc : public IPDU_Observable, yazpp_1::ISocketObserver {
     void close_session();
     const char *getpeername();
     void set_cert_fname(const char *fname);
+
+    /** Sets the request deadline in seconds; 0 disables it.
+        A PDU must be received completely within this time after its
+        first bytes arrive; reading more bytes does not extend it.
+        For a listener, the value applies to accepted sessions, which
+        must also send their first complete PDU within this time after
+        the connection is accepted. The default is 60 seconds for
+        accepted sessions and disabled for client connections.
+        When the deadline expires, the observer gets timeoutNotify.
+    */
+    void set_request_timeout(int seconds);
+
+    /** Sets the largest PDU in bytes that may be received; 0 keeps
+        the COMSTACK default. For a listener, the value applies to
+        accepted sessions. A larger PDU closes the connection.
+    */
+    void set_max_recv_bytes(int bytes);
+
+    /** Sets the maximum number of concurrent sessions accepted by a
+        listener; 0, the default, means no limit. A connection over the
+        limit is accepted and closed immediately. A session counts until
+        its PDU_Assoc is destroyed (or, for PDU_AssocThread, until its
+        thread ends).
+    */
+    void set_max_sessions(int max);
 };
 
 class YAZ_EXPORT PDU_AssocThread : public PDU_Assoc {

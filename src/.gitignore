@@ -19,3 +19,4 @@ tstquery
 *.log
 *.trs
 *~
+test_limits
