@@ -20,3 +20,4 @@ tstquery
 *.trs
 *~
 test_limits
+test_socket_manager
