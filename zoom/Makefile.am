@@ -5,6 +5,8 @@ AM_CXXFLAGS= $(YAZINC)
 if ZOOM
 lib_LTLIBRARIES = libzoompp.la
 noinst_PROGRAMS = zclient
+check_PROGRAMS = test_zoom_strings
+TESTS = $(check_PROGRAMS)
 endif
 
 libzoompp_la_LDFLAGS=-version-info 6:0:0
@@ -19,6 +21,10 @@ pkginclude_HEADERS=zoom.h
 BUILT_SOURCES = zoom.h
 
 zclient_SOURCES=zclient.cpp
+
+test_zoom_strings_SOURCES = test_zoom_strings.cpp
+test_zoom_strings_CPPFLAGS = -I$(srcdir)/../include
+test_zoom_strings_LDADD = libzoompp.la ../src/libyazpp.la $(YAZLALIB)
 
 EXTRA_DIST=master-header README
 

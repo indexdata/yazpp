@@ -86,13 +86,13 @@ namespace ZOOM {
     std::string record::render() const {
         int len;
         const char* data = ZOOM_record_get(r, "render", &len);
-        return std::string(data, len);
+        return data ? std::string(data, len) : std::string();
     }
 
     std::string record::rawdata() const {
         int len;
         const char* data = ZOOM_record_get(r, "raw", &len);
-        return std::string(data, len);
+        return data ? std::string(data, len) : std::string();
     }
 }
 /*

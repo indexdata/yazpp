@@ -25,7 +25,8 @@ namespace ZOOM {
     }
 
     std::string resultSet::option(const std::string &key) const {
-        return ZOOM_resultset_option_get(rs, key.c_str());
+        const char* val = ZOOM_resultset_option_get(rs, key.c_str());
+        return (val) ? val : std::string();
     }
 
     bool resultSet::option(const std::string &key, const std::string &val) {
