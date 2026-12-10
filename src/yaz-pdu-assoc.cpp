@@ -8,7 +8,9 @@
 #endif
 #include <assert.h>
 #include <string.h>
+#include <time.h>
 #include <yaz/log.h>
+#include <yaz/mutex.h>
 #include <yaz/tcpip.h>
 
 #include <yazpp/pdu-assoc.h>
@@ -55,6 +57,22 @@ namespace yazpp_1 {
         COMSTACK comstack(const char *type_and_host, void **vp);
         bool m_session_is_dead;
         char *cert_fname;
+        // Request deadline in seconds; 0 disables it. For a listener,
+        // -1 selects default_request_timeout for accepted sessions.
+        int request_timeout;
+        time_t deadline;        // 0 when no request deadline is running
+        int max_recv_bytes;     // 0 keeps the COMSTACK default
+        int max_sessions;       // 0 means no limit
+        struct ThreadSlots {
+            YAZ_MUTEX mutex;
+            int active;
+            int refs;
+        };
+        ThreadSlots *thread_slots;
+        enum { default_request_timeout = 60 };
+        void update_timeout(yazpp_1::ISocketObserver *self);
+        bool deadline_expired(yazpp_1::ISocketObserver *self);
+        static void unref_thread_slots(ThreadSlots *slots, bool active);
     };
 }
 
@@ -71,14 +89,64 @@ void PDU_Assoc_priv::init(ISocketObservable *socketObservable)
     pdu_parent = 0;
     pdu_next = 0;
     destroyed = 0;
-    idleTime = 0;
+    idleTime = -1;          // no idle timeout until idleTime is called
     log = YLOG_DEBUG;
     m_session_is_dead = false;
     cert_fname = 0;
+    request_timeout = -1;
+    deadline = 0;
+    max_recv_bytes = 0;
+    max_sessions = 0;
+    thread_slots = 0;
+}
+
+// Combine the observer's idle timeout with the request deadline. The
+// socket manager measures timeouts from the last I/O event, so call this
+// from event handling to keep the deadline from moving.
+void PDU_Assoc_priv::update_timeout(ISocketObserver *self)
+{
+    int t = idleTime;
+    if (deadline)
+    {
+        time_t now = time(0);
+        int left = deadline > now ? (int) (deadline - now) : 0;
+        if (t < 0 || left < t)
+            t = left;
+    }
+    m_socketObservable->timeoutObserver(self, t);
+}
+
+// Returns true if the request deadline expired; it is then cleared, so a
+// session that ignores timeoutNotify is not notified in a busy loop.
+bool PDU_Assoc_priv::deadline_expired(ISocketObserver *self)
+{
+    if (!deadline || time(0) < deadline)
+        return false;
+    yaz_log(YLOG_LOG, "PDU_Assoc: request deadline of %d seconds exceeded "
+            "for %s", request_timeout, cs ? cs_addrstr(cs) : "unknown");
+    deadline = 0;
+    update_timeout(self);
+    return true;
+}
+
+void PDU_Assoc_priv::unref_thread_slots(ThreadSlots *slots, bool active)
+{
+    yaz_mutex_enter(slots->mutex);
+    if (active)
+        slots->active--;
+    int refs = --slots->refs;
+    yaz_mutex_leave(slots->mutex);
+    if (!refs)
+    {
+        yaz_mutex_destroy(&slots->mutex);
+        delete slots;
+    }
 }
 
 PDU_Assoc::~PDU_Assoc()
 {
+    if (m_p->thread_slots)
+        PDU_Assoc_priv::unref_thread_slots(m_p->thread_slots, false);
     xfree(m_p->cert_fname);
     delete m_p;
 }
@@ -143,8 +211,19 @@ void PDU_Assoc::socketNotify(int event)
     else if (event & SOCKET_OBSERVE_TIMEOUT)
     {
         yaz_log(m_p->log, "PDU_Assoc::socketNotify timeout");
+        m_p->deadline_expired(this);
         m_PDU_Observer->timeoutNotify();
         return;
+    }
+    if (m_p->deadline)
+    {
+        // Reading more bytes must not extend the request deadline.
+        if (m_p->deadline_expired(this))
+        {
+            m_PDU_Observer->timeoutNotify();
+            return;
+        }
+        m_p->update_timeout(this);
     }
     int res;
     switch (m_p->state)
@@ -239,6 +318,11 @@ void PDU_Assoc::socketNotify(int event)
                 res = cs_get(m_p->cs, &m_p->input_buf, &m_p->input_len);
                 if (res == 1)
                 {
+                    if (!m_p->deadline && m_p->request_timeout > 0)
+                    {   // first bytes of a PDU: start its deadline
+                        m_p->deadline = time(0) + m_p->request_timeout;
+                        m_p->update_timeout(this);
+                    }
                     unsigned mask = SOCKET_OBSERVE_EXCEPT;
                     if (m_p->cs->io_pending & CS_WANT_WRITE)
                         mask |= SOCKET_OBSERVE_WRITE;
@@ -257,12 +341,16 @@ void PDU_Assoc::socketNotify(int event)
                         m_PDU_Observer->failNotify(); // problem here..
                     return;
                 }
+                if (m_p->deadline)
+                {   // complete PDU: the deadline no longer applies
+                    m_p->deadline = 0;
+                    m_p->update_timeout(this);
+                }
+                if (!m_PDU_Observer)
+                    return;
                 // lock it, so we know if recv_PDU deletes it.
                 int destroyed = 0;
                 m_p->destroyed = &destroyed;
-
-                if (!m_PDU_Observer)
-                    return;
 #if 0
                 PDU_Assoc_priv::PDU_Queue **pq = &m_p->m_queue_in;
                 while (*pq)
@@ -510,6 +598,9 @@ int PDU_Assoc::listen(IPDU_Observer *observer, const char *addr)
 
     if (m_p->cert_fname)
         cs_set_ssl_certificate_file(m_p->cs, m_p->cert_fname);
+    // Accepted comstacks inherit the limit from the listener.
+    if (m_p->max_recv_bytes > 0)
+        cs_set_max_recv_bytes(m_p->cs, m_p->max_recv_bytes);
 
     if (cs_bind(m_p->cs, ap, CS_SERVER) < 0)
         return -2;
@@ -542,7 +633,7 @@ void PDU_Assoc::idleTime(int idleTime)
 {
     m_p->idleTime = idleTime;
     yaz_log(m_p->log, "PDU_Assoc::idleTime(%d)", idleTime);
-    m_p->m_socketObservable->timeoutObserver(this, m_p->idleTime);
+    m_p->update_timeout(this);
 }
 
 int PDU_Assoc::connect(IPDU_Observer *observer, const char *addr)
@@ -554,6 +645,8 @@ int PDU_Assoc::connect(IPDU_Observer *observer, const char *addr)
     m_p->cs = m_p->comstack(addr, &ap);
     if (!m_p->cs)
         return -1;
+    if (m_p->max_recv_bytes > 0)
+        cs_set_max_recv_bytes(m_p->cs, m_p->max_recv_bytes);
     int res = cs_connect(m_p->cs, ap);
     yaz_log(m_p->log, "PDU_Assoc::connect fd=%d res=%d", cs_fileno(m_p->cs),
             res);
@@ -594,8 +687,23 @@ int PDU_Assoc::connect(IPDU_Observer *observer, const char *addr)
 // Single-threaded... Only useful for non-blocking handlers
 void PDU_Assoc::childNotify(COMSTACK cs)
 {
+    if (m_p->max_sessions > 0)
+    {
+        int no = 0;
+        for (PDU_Assoc *ch = m_p->pdu_children; ch; ch = ch->m_p->pdu_next)
+            no++;
+        if (no >= m_p->max_sessions)
+        {
+            yaz_log(YLOG_WARN, "PDU_Assoc: session limit %d reached; "
+                    "closing connection from %s", m_p->max_sessions,
+                    cs_addrstr(cs));
+            cs_close(cs);
+            return;
+        }
+    }
     PDU_Assoc *new_observable =
         new PDU_Assoc(m_p->m_socketObservable, cs);
+    init_session(new_observable, cs);
 
     // Clone PDU Observer
     new_observable->m_PDU_Observer = m_PDU_Observer->sessionNotify
@@ -610,6 +718,79 @@ void PDU_Assoc::childNotify(COMSTACK cs)
     new_observable->m_p->pdu_next = m_p->pdu_children;
     m_p->pdu_children = new_observable;
     new_observable->m_p->pdu_parent = this;
+}
+
+// Applies the listener's limits to an accepted session and starts the
+// deadline for its first PDU. Call before sessionNotify, so an idle
+// timeout set by the new observer is combined with the deadline.
+void PDU_Assoc::init_session(PDU_Assoc *session, COMSTACK cs)
+{
+    int timeout = m_p->request_timeout;
+    if (timeout < 0)
+        timeout = PDU_Assoc_priv::default_request_timeout;
+    session->m_p->request_timeout = timeout;
+    session->m_p->max_recv_bytes = m_p->max_recv_bytes;
+    if (m_p->max_recv_bytes > 0)
+        cs_set_max_recv_bytes(cs, m_p->max_recv_bytes);
+    if (timeout > 0)
+    {
+        session->m_p->deadline = time(0) + timeout;
+        session->m_p->update_timeout(session);
+    }
+}
+
+// Reserves a session slot for a PDU_AssocThread child. Returns 0 if the
+// limit is reached; otherwise a handle for release_thread_slot, which the
+// thread calls when it ends. The counter outlives the listener if needed.
+void *PDU_Assoc::acquire_thread_slot()
+{
+    PDU_Assoc_priv::ThreadSlots *slots = m_p->thread_slots;
+    if (!slots)
+    {
+        slots = new PDU_Assoc_priv::ThreadSlots;
+        slots->mutex = 0;       // yaz_mutex_create only fills a NULL handle
+        yaz_mutex_create(&slots->mutex);
+        slots->active = 0;
+        slots->refs = 1;        // owned by the listener
+        m_p->thread_slots = slots;
+    }
+    yaz_mutex_enter(slots->mutex);
+    bool full = m_p->max_sessions > 0 && slots->active >= m_p->max_sessions;
+    if (!full)
+    {
+        slots->active++;
+        slots->refs++;
+    }
+    yaz_mutex_leave(slots->mutex);
+    return full ? 0 : slots;
+}
+
+void PDU_Assoc::release_thread_slot(void *slot)
+{
+    PDU_Assoc_priv::unref_thread_slots(
+        (PDU_Assoc_priv::ThreadSlots *) slot, true);
+}
+
+void PDU_Assoc::set_request_timeout(int seconds)
+{
+    m_p->request_timeout = seconds > 0 ? seconds : 0;
+    if (!m_p->request_timeout && m_p->deadline)
+    {
+        m_p->deadline = 0;
+        m_p->update_timeout(this);
+    }
+}
+
+void PDU_Assoc::set_max_recv_bytes(int bytes)
+{
+    m_p->max_recv_bytes = bytes > 0 ? bytes : 0;
+    if (m_p->cs && m_p->max_recv_bytes > 0)
+        cs_set_max_recv_bytes(m_p->cs, m_p->max_recv_bytes);
+}
+
+void PDU_Assoc::set_max_sessions(int max)
+{
+    m_p->max_sessions = max > 0 ? max : 0;
 }
 
 const char*PDU_Assoc::getpeername()

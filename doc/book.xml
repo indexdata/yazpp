@@ -1210,8 +1210,29 @@ nmake BARCH=x64 DEBUG=0 CPP=cl
          void idleTime (int timeout);
          // Child start...
          virtual void childNotify(COMSTACK cs);
+         // Request deadline in seconds; 0 disables it
+         void set_request_timeout(int seconds);
+         // Largest PDU that may be received; 0 keeps the default
+         void set_max_recv_bytes(int bytes);
+         // Maximum concurrent sessions of a listener; 0 for no limit
+         void set_max_sessions(int max);
      };
     </synopsis>
+    <para>
+     A PDU must be received completely within the request deadline
+     after its first bytes arrive; receiving more bytes does not extend
+     it. Sessions accepted by a listener must also send their first
+     complete PDU within the deadline after the connection is accepted.
+     The deadline is 60 seconds for accepted sessions and disabled for
+     client connections by default. When it expires, the observer gets
+     <function>timeoutNotify</function>, as for the idle time.
+    </para>
+    <para>
+     The limits set on a listener apply to the sessions it accepts.
+     A PDU larger than the receive limit closes the connection.
+     A connection over the session limit is accepted and closed
+     immediately; by default there is no session limit.
+    </para>
    </section>
    <section id="Z_Assoc">
     <title>Z_Assoc</title>

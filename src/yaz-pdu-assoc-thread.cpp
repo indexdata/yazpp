@@ -40,6 +40,8 @@ class worker {
 public:
     SocketManager *m_mgr;
     PDU_Assoc *m_assoc;
+    void *m_slot;
+    void (*m_release_slot)(void *slot);
     void run();
 };
 
@@ -62,6 +64,7 @@ void worker::run()
         ;
     yaz_log (YLOG_LOG, "thread finished");
     delete this->m_mgr;
+    this->m_release_slot(this->m_slot);
     delete this;
 }
 
@@ -82,8 +85,17 @@ events(void *p)
 
 void PDU_AssocThread::childNotify(COMSTACK cs)
 {
+    void *slot = acquire_thread_slot();
+    if (!slot)
+    {
+        yaz_log(YLOG_WARN, "PDU_AssocThread: session limit reached; "
+                "closing connection from %s", cs_addrstr(cs));
+        cs_close(cs);
+        return;
+    }
     SocketManager *socket_observable = new SocketManager;
     PDU_Assoc *new_observable = new PDU_Assoc (socket_observable, cs);
+    init_session(new_observable, cs);
 
     /// Clone PDU Observer
     new_observable->m_PDU_Observer =
@@ -94,12 +106,15 @@ void PDU_AssocThread::childNotify(COMSTACK cs)
         new_observable->shutdown();
         delete new_observable;
         delete socket_observable;
+        release_thread_slot(slot);
         return;
     }
 
     worker *w = new worker;
     w->m_assoc = new_observable;
     w->m_mgr = socket_observable;
+    w->m_slot = slot;
+    w->m_release_slot = release_thread_slot;
 
 #ifdef _WIN32
     long t_id;
@@ -114,7 +129,16 @@ void PDU_AssocThread::childNotify(COMSTACK cs)
 
     int id = pthread_create (&tid, 0, events, w);
     if (id)
+    {
         yaz_log (YLOG_ERRNO|YLOG_FATAL, "pthread_create returned id=%d", id);
+        // Close the session; observers delete themselves on failNotify,
+        // and that may destroy new_observable, which uses the manager.
+        new_observable->shutdown();
+        new_observable->m_PDU_Observer->failNotify();
+        delete socket_observable;
+        release_thread_slot(slot);
+        delete w;
+    }
     else
         pthread_detach (tid);
 #endif
