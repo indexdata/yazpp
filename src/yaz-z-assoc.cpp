@@ -251,15 +251,20 @@ Z_GDU *Z_Assoc::decode_GDU(const char *buf, int len)
                 (long) odr_offset(m_p->odr_in),
                 element && *element ? element : "unknown");
         yaz_log(YLOG_LOG, "Buffer length: %d", (int) len);
+        // The PDU comes from the peer and may be large; log only its
+        // beginning, so a peer cannot make the log grow by many times
+        // the size of what it sends.
+        const int max_log = 1024;
+        int log_len = len > max_log ? max_log : len;
         if (len > 0)
         {
             WRBUF w = wrbuf_alloc();
-            wrbuf_write_escaped(w, buf, len > 1024 ? 1024 : len);
+            wrbuf_write_escaped(w, buf, log_len);
             yaz_log(YLOG_LOG, "Buffer bytes: %s", wrbuf_cstr(w));
             wrbuf_destroy(w);
         }
-        yaz_log(YLOG_LOG, "PDU dump:");
-        odr_dumpBER(yaz_log_file(), buf, len);
+        yaz_log(YLOG_LOG, "PDU dump of first %d bytes:", log_len);
+        odr_dumpBER(yaz_log_file(), buf, log_len);
         return 0;
     }
     else

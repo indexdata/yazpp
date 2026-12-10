@@ -21,3 +21,4 @@ tstquery
 *~
 test_limits
 test_socket_manager
+test_decode_log
