@@ -1,3 +1,23 @@
+PDU_Assoc: a server session must now receive each PDU completely
+within 60 seconds of its first bytes, and its first PDU within 60
+seconds of being accepted, or it is closed. Call
+set_request_timeout(0) on the listener for the old behaviour.
+New set_request_timeout, set_max_recv_bytes and set_max_sessions
+limit slow clients, PDU size and the number of sessions.
+
+Fix issues found in a security audit:
+RecordCache matching of a record without a record syntax;
+records without a record syntax and record fragments in
+yaz-my-client and zlint; a SocketManager loop on a failing poll;
+the size of the log of a PDU that fails to decode;
+Yaz_Z_Query::print buffer handling; NULL strings in the ZOOM C++
+resultSet::option, record::render and record::rawdata.
+
+Fix the IR_Assoc destructor, which freed a scalar with delete[]
+and leaked the database names.
+
+Bump the libyazpp library version for the new PDU_Assoc methods.
+
 Require YAZ 5.39.0 or later. Use _WIN32 for Windows platform checks.
 
 --- 1.9.2 2026/05/20
