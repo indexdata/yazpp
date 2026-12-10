@@ -8,7 +8,8 @@ TEST_PROGRAMS = \
     $(BINDIR)\test_gdu.exe \
     $(BINDIR)\test_server.exe \
     $(BINDIR)\test_cache.exe \
-    $(BINDIR)\test_limits.exe
+    $(BINDIR)\test_limits.exe \
+    $(BINDIR)\test_socket_manager.exe
 
 # Build the applications first to make their runtime DLLs available to tests.
 testprog: all $(TEST_PROGRAMS)

@@ -304,6 +304,9 @@ int SocketManager::processEvent()
         }
         yaz_log(YLOG_ERRNO|YLOG_WARN, "yaz_poll");
         yaz_log(YLOG_WARN, "errno=%d timeout=%d", errno, timeout);
+        // Give up after a few attempts; a persistent error would
+        // otherwise spin here and fill the log.
+        pass++;
     }
 
     if (res >= 0)
