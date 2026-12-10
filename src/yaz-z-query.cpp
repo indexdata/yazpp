@@ -42,9 +42,14 @@ Yaz_Z_Query::Yaz_Z_Query(const Yaz_Z_Query &q)
     m_p->odr_decode = odr_createmem(ODR_DECODE);
     m_p->odr_print = odr_createmem(ODR_PRINT);
 
-    m_p->len = q.m_p->len;
-    m_p->buf = (char*) odr_malloc(m_p->odr_encode, m_p->len);
-    memcpy(m_p->buf, q.m_p->buf, m_p->len);
+    m_p->len = 0;
+    m_p->buf = 0;
+    if (q.m_p->buf)
+    {
+        m_p->len = q.m_p->len;
+        m_p->buf = (char*) odr_malloc(m_p->odr_encode, m_p->len);
+        memcpy(m_p->buf, q.m_p->buf, m_p->len);
+    }
 }
 
 Yaz_Z_Query& Yaz_Z_Query::operator=(const Yaz_Z_Query &q)
@@ -119,24 +124,28 @@ Z_Query *Yaz_Z_Query::get_Z_Query()
 
 void Yaz_Z_Query::print(char *str, size_t len)
 {
-    Z_Query *query;
+    if (!str || !len)
+        return;
     *str = 0;
     if (!m_p->buf)
         return;
-    odr_setbuf(m_p->odr_decode, m_p->buf, m_p->len, 0);
-    if (!z_Query(m_p->odr_decode, &query, 0, 0))
-        return;
-    WRBUF wbuf = wrbuf_alloc();
-    yaz_query_to_wrbuf(wbuf, query);
-    if (wrbuf_len(wbuf) > len-1)
+    // Decode into a separate ODR, so a query returned by get_Z_Query
+    // stays valid.
+    ODR odr = odr_createmem(ODR_DECODE);
+    Z_Query *query;
+    odr_setbuf(odr, m_p->buf, m_p->len, 0);
+    if (z_Query(odr, &query, 0, 0))
     {
-        memcpy(str, wrbuf_buf(wbuf), len-1);
-        str[len-1] = '\0';
+        WRBUF wbuf = wrbuf_alloc();
+        yaz_query_to_wrbuf(wbuf, query);
+        size_t n = wrbuf_len(wbuf);
+        if (n > len - 1)
+            n = len - 1;
+        memcpy(str, wrbuf_buf(wbuf), n);
+        str[n] = '\0';
+        wrbuf_destroy(wbuf);
     }
-    else
-        strcpy(str, wrbuf_cstr(wbuf));
-    wrbuf_destroy(wbuf);
-    odr_reset(m_p->odr_decode);
+    odr_destroy(odr);
 }
 
 int Yaz_Z_Query::match(const Yaz_Z_Query *other)

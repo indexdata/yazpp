@@ -47,9 +47,12 @@ class YAZ_EXPORT Yaz_Z_Query : public Yaz_Query {
     int set_rpn (const char *rpn);
     /// Set Z Query
     void set_Z_Query (Z_Query *z_query);
-    /// Get Z Query
+    /** Get Z Query; 0 if there is none. The result is valid until the
+        next call to get_Z_Query or until this object is destroyed. */
     Z_Query *get_Z_Query ();
-    /// print query
+    /** Print query to str, a buffer of len bytes. The result is
+        truncated if needed and always 0-terminated, unless len is 0,
+        in which case nothing is written. */
     void print(char *str, size_t len);
     /// match query
     int match(const Yaz_Z_Query *other);
