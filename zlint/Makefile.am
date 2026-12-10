@@ -17,3 +17,9 @@ zlint_SOURCES=zlint.cpp zlint.h \
 noinst_PROGRAMS = zlint
 
 LDADD=../src/libyazpp.la $(YAZLALIB)
+
+check_PROGRAMS = test_hostile_server
+test_hostile_server_SOURCES = test_hostile_server.cpp
+
+TESTS = test_records.sh
+EXTRA_DIST = test_records.sh

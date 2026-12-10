@@ -6,3 +6,6 @@ interface.h
 zlint
 *.lo
 *.o
+test_hostile_server
+*.log
+*.trs

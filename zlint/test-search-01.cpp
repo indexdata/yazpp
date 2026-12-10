@@ -227,8 +227,10 @@ Zlint_code Zlint_test_search_01::recv_gdu(Zlint *z, Z_GDU *gdu)
                     yaz_string_to_oid_odr(
                         yaz_oid_std(), CLASS_RECSYN,
                         try_syntax[m_record_syntax_no], z->odr_decode());
-                if (oid_oidcmp(expectRecordSyntax,
-                               ext->direct_reference))
+                // The direct-reference is optional in records from the
+                // target; a record without one is not in the syntax.
+                if (!ext->direct_reference ||
+                    oid_oidcmp(expectRecordSyntax, ext->direct_reference))
                 {
                     z->msg_check_fail("Got Record in different syntax "
                                       "from that requested %s",
