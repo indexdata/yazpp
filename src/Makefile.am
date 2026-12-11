@@ -1,6 +1,6 @@
 
 check_PROGRAMS = test_query test_gdu test_server test_cache test_limits \
-	test_socket_manager test_decode_log test_ir_assoc
+	test_socket_manager test_decode_log test_ir_assoc test_reconnect
 noinst_PROGRAMS = yaz-my-server yaz-my-client
 bin_SCRIPTS = yazpp-config
 
@@ -33,6 +33,7 @@ test_gdu_SOURCES=test_gdu.cpp
 test_server_SOURCES=test_server.cpp
 test_cache_SOURCES=test_cache.cpp
 test_limits_SOURCES=test_limits.cpp
+test_reconnect_SOURCES=test_reconnect.cpp
 test_socket_manager_SOURCES=test_socket_manager.cpp
 test_decode_log_SOURCES=test_decode_log.cpp
 test_ir_assoc_SOURCES=test_ir_assoc.cpp

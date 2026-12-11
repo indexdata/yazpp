@@ -415,6 +415,9 @@ void PDU_Assoc::shutdown()
 
     m_p->m_socketObservable->deleteObserver(this);
     m_p->state = PDU_Assoc_priv::Closed;
+    // A close is done once the connection is shut down. It must not
+    // end a later connection made with connect.
+    m_p->m_session_is_dead = false;
     if (m_p->cs)
     {
         yaz_log(m_p->log, "PDU_Assoc::close fd=%d", cs_fileno(m_p->cs));
