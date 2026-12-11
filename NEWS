@@ -1,3 +1,5 @@
+--- 1.10.0 2026/12/11
+
 PDU_Assoc: a server session must now receive each PDU completely
 within 60 seconds of its first bytes, and its first PDU within 60
 seconds of being accepted, or it is closed. Call
@@ -24,9 +26,24 @@ was carried over to the new connection.
 Fix the IR_Assoc destructor, which freed a scalar with delete[]
 and leaked the database names.
 
+Z_Server: Present and piggyback retrieval is limited to 10,000
+records. Bad start positions and counts get a diagnostic instead
+of overflowing.
+
+Fix a crash in RecordCache::add for a record without a record
+composition.
+
 Bump the libyazpp library version for the new PDU_Assoc methods.
+The library stays compatible: programs built with 1.9 need no
+rebuild.
 
 Require YAZ 5.39.0 or later. Use _WIN32 for Windows platform checks.
+
+Windows: build with Visual Studio 2022 and vcpkg; nmake check runs
+the test suite.
+
+Fix make distcheck. Add a security policy. Stop making packages for
+Debian bullseye.
 
 --- 1.9.2 2026/05/20
 
