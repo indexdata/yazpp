@@ -9,6 +9,7 @@ TEST_PROGRAMS = \
     $(BINDIR)\test_server.exe \
     $(BINDIR)\test_cache.exe \
     $(BINDIR)\test_limits.exe \
+    $(BINDIR)\test_reconnect.exe \
     $(BINDIR)\test_socket_manager.exe \
     $(BINDIR)\test_decode_log.exe \
     $(BINDIR)\test_ir_assoc.exe

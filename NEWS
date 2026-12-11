@@ -17,6 +17,10 @@ PDU_Assoc: a session closed while output is still queued now calls
 failNotify when that output is sent, as other closes do. Before,
 the observer was never told, so it could not clean up.
 
+PDU_Assoc: a connection made with connect after close_session is
+no longer shut down when its output queue next empties. The close
+was carried over to the new connection.
+
 Fix the IR_Assoc destructor, which freed a scalar with delete[]
 and leaked the database names.
 

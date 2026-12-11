@@ -20,6 +20,7 @@ tstquery
 *.trs
 *~
 test_limits
+test_reconnect
 test_socket_manager
 test_decode_log
 test_ir_assoc
