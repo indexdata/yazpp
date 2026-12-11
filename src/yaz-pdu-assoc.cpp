@@ -540,7 +540,12 @@ int PDU_Assoc::flush_PDU()
                                               SOCKET_OBSERVE_EXCEPT,
                                               cs_fileno(m_p->cs));
         if (m_p->m_session_is_dead)
+        {
+            // Closed while output was queued: now it is all sent.
+            // The observer may delete this, so return at once.
             shutdown();
+            m_PDU_Observer->failNotify();
+        }
     }
     return r;
 }

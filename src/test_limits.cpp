@@ -6,7 +6,8 @@
 /*
  * Tests PDU_Assoc request deadlines, receive limits and session limits
  * with a client thread talking to a server on a Unix socket. The server
- * echoes every PDU it receives.
+ * echoes every PDU it receives, or, with reply_and_close, answers with
+ * more than a socket buffer holds and closes the session.
  */
 #if HAVE_CONFIG_H
 #include <config.h>
@@ -51,12 +52,31 @@ int sessions_get()
     return n;
 }
 
+size_t make_pdu(char *buf, size_t len);
+
+bool reply_and_close = false;
+const int reply_pdus = 40;
+const size_t reply_body = 60000;
+
 class Session : public IPDU_Observer {
     IPDU_Observable *m_obs;
 public:
     Session(IPDU_Observable *obs) : m_obs(obs) { sessions_add(1); }
     ~Session() { sessions_add(-1); }
-    void recv_PDU(const char *buf, int len) { m_obs->send_PDU(buf, len); }
+    void recv_PDU(const char *buf, int len)
+    {
+        if (!reply_and_close)
+        {
+            m_obs->send_PDU(buf, len);
+            return;
+        }
+        static char reply[70000];
+        size_t reply_len = make_pdu(reply, reply_body);
+        for (int i = 0; i < reply_pdus; i++)
+            m_obs->send_PDU(reply, reply_len);
+        // the output is queued, so the close waits for it
+        m_obs->close_session();
+    }
     void connectNotify() {}
     void failNotify() { close(); }
     void timeoutNotify() { close(); }
@@ -88,10 +108,10 @@ public:
     volatile bool done;
     Waker() : done(false) { if (pipe(fds)) abort(); }
     ~Waker() { ::close(fds[0]); ::close(fds[1]); }
-    void socketNotify(int)
+    void socketNotify(int event)
     {
         char c;
-        if (read(fds[0], &c, 1) == 1)
+        if ((event & SOCKET_OBSERVE_READ) && read(fds[0], &c, 1) == 1)
             done = true;
     }
     void wake()
@@ -163,6 +183,13 @@ size_t make_pdu(char *buf, size_t len)
     return len + 4;
 }
 
+bool send_request(int fd)
+{
+    char buf[20];
+    size_t len = make_pdu(buf, 10);
+    return client_send(fd, buf, len);
+}
+
 bool echo(int fd, size_t body)
 {
     static char buf[70000];
@@ -212,6 +239,8 @@ void run(PDU_Assoc *assoc, Scenario scenario, Result *result, bool threaded)
     Waker waker;
     test_mgr->addObserver(waker.fds[0], &waker);
     test_mgr->maskObserver(&waker, SOCKET_OBSERVE_READ);
+    // wake up every second, so the loops below see the time
+    test_mgr->timeoutObserver(&waker, 1);
 
     ClientArgs args = {scenario, result, &waker};
     pthread_t tid;
@@ -326,6 +355,18 @@ void sessions(Result *r)
     close(d);
 }
 
+// Reads the replies only after the server has closed the session, so
+// the server must queue them and close when they are sent.
+void slow_reader(Result *r)
+{
+    int fd = client_connect();
+    r->ok[0] = send_request(fd);
+    usleep(300000);
+    r->ok[1] = client_recv(fd, reply_pdus * (reply_body + 4), 5) == 1;
+    r->ok[2] = client_recv(fd, 1, 3) == 0;
+    close(fd);
+}
+
 void test_deadlines()
 {
     Result r;
@@ -365,6 +406,20 @@ void test_max_recv_bytes()
     YAZ_CHECK(r.ok[1]);
 }
 
+// The session must be told when its deferred close is done, or it is
+// never deleted, which run checks.
+void test_close_after_queued_output()
+{
+    Result r;
+    reply_and_close = true;
+    PDU_Assoc *assoc = new PDU_Assoc(test_mgr);
+    run(assoc, slow_reader, &r, false);
+    reply_and_close = false;
+    YAZ_CHECK(r.ok[0]);
+    YAZ_CHECK(r.ok[1]);
+    YAZ_CHECK(r.ok[2]);
+}
+
 void test_max_sessions(bool threaded)
 {
     Result r;
@@ -389,6 +444,7 @@ int main(int argc, char **argv)
     test_mgr = &mgr;
     test_deadlines();
     test_max_recv_bytes();
+    test_close_after_queued_output();
     test_max_sessions(false);
 #if YAZ_POSIX_THREADS
     test_max_sessions(true);
