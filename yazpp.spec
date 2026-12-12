@@ -10,7 +10,7 @@ Source: yazpp-%{version}.tar.gz
 BuildRoot: %{_tmppath}/%{name}-%{version}-root
 Prefix: %{_prefix}
 BuildRequires: pkgconfig, libyaz5-devel >= 5.39.0
-Packager: Adam Dickmeiss <adam@indexdata.dk>
+Packager: Adam Dickmeiss <adam@indexdata.com>
 URL: http://www.indexdata.com/yazplusplus
 
 %description
