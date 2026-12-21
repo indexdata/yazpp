@@ -19,3 +19,4 @@ config.sub
 build
 deb-src
 yazpp.pc
+debian/copyright
